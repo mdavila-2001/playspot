@@ -1,4 +1,4 @@
-const { DataTypes } = require("sequelize");
+const { DataTypes, Op } = require("sequelize");
 
 module.exports = (sequelize) => {
     const Booking = sequelize.define(
@@ -26,6 +26,12 @@ module.exports = (sequelize) => {
                 {
                     unique: true,
                     fields: ['schedule_id', 'date', 'user_id']
+                },
+                {
+                    name: 'bookings_active_slot',
+                    unique: true,
+                    fields: ['schedule_id', 'date'],
+                    where: { status: { [Op.ne]: 'cancelled' } }
                 }
             ]
         }

@@ -4,6 +4,7 @@ const path = require('path');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const bodyParser = require('body-parser');
+const env = require('./config/env');
 const db = require('./models');
 
 const app = express();
@@ -15,7 +16,7 @@ app.use(bodyParser.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'views')));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(session({
-    secret: 'llave-segura-de-playspot',
+    secret: env.sessionSecret,
     resave: false,
     saveUninitialized: false
 }));
@@ -26,10 +27,14 @@ const seedAdmin = async () => {
     try {
         const adminExists = await db.User.findOne({ where: { role: 'admin' } });
         if (!adminExists) {
-            const hashedPassword = await bcrypt.hash('12345678', 10);
+            if (!env.adminPassword) {
+                console.warn('No hay administrador: definí ADMIN_PASSWORD en .env para crearlo.');
+                return;
+            }
+            const hashedPassword = await bcrypt.hash(env.adminPassword, 10);
             await db.User.create({
                 name: 'Admin PlaySpot',
-                email: 'admin@playspot.com',
+                email: env.adminEmail,
                 password: hashedPassword,
                 role: 'admin'
             });

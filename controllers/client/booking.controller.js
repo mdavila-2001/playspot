@@ -1,7 +1,29 @@
 const db = require('../../models');
-const { Op } = require('sequelize');
+const { Op, UniqueConstraintError } = require('sequelize');
 
 const bookingController = {};
+
+const reserveSchedule = async (userId, schedule) => {
+    const slot = { schedule_id: schedule.id, date: schedule.fecha };
+
+    const taken = await db.Booking.findOne({
+        where: { ...slot, status: { [Op.ne]: 'cancelled' } }
+    });
+    if (taken) return;
+
+    try {
+        // Cada cliente tiene una sola reserva por turno: si la canceló, se reactiva.
+        const cancelled = await db.Booking.findOne({ where: { ...slot, user_id: userId } });
+        if (cancelled) {
+            await cancelled.update({ status: 'confirmed', is_reviewed: false });
+        } else {
+            await db.Booking.create({ ...slot, user_id: userId, status: 'confirmed' });
+        }
+    } catch (error) {
+        // Alguien reservó el mismo turno en este instante: la base de datos lo impide.
+        if (!(error instanceof UniqueConstraintError)) throw error;
+    }
+};
 
 bookingController.createBooking = async (req, res) => {
     try {
@@ -18,22 +40,7 @@ bookingController.createBooking = async (req, res) => {
             const schedule = await db.Schedule.findByPk(id);
             if (!schedule) continue;
 
-            const existingBooking = await db.Booking.findOne({
-                where: {
-                    schedule_id: id,
-                    date: schedule.fecha,
-                    status: { [Op.ne]: 'cancelled' }
-                }
-            });
-
-            if (!existingBooking) {
-                await db.Booking.create({
-                    user_id: req.session.userId,
-                    schedule_id: id,
-                    date: schedule.fecha,
-                    status: 'confirmed'
-                });
-            }
+            await reserveSchedule(req.session.userId, schedule);
         }
 
         res.redirect('/client/bookings?success=booking');

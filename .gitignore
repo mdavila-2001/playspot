@@ -11,6 +11,10 @@ package-lock.json
 .env.local
 .env.*.local
 
+# Base de datos local
+*.sqlite
+*.sqlite-journal
+
 # IDE
 .vscode/
 .idea/

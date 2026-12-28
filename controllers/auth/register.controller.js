@@ -11,7 +11,7 @@ registerController.showRegister = (req, res) => {
 
 registerController.register = async (req, res) => {
     try {
-        let { name, email, password, confirmPassword, role } = req.body;
+        let { name, email, password, confirmPassword } = req.body;
 
         if (password !== confirmPassword) {
             req.session.flashError = 'Las contraseñas no coinciden';
@@ -33,7 +33,7 @@ registerController.register = async (req, res) => {
             name,
             email,
             password: hashedPassword,
-            role: role || 'client'
+            role: 'client'
         });
 
         res.redirect('/login');
